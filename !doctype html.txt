@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Para mi princesa hermosa 💖</title>
+  <style>
+    :root{
+      --bg:#ffd9e6;
+      --accent:#ff6b9a;
+      --white:#ffffff;
+      --muted:#ffd7e0;
+      --glass: rgba(255,255,255,0.15);
+    }
+    html,body{height:100%;margin:0;font-family:Inter, "Helvetica Neue", Arial, sans-serif;background:var(--bg);}
+    .container{
+      min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px;
+      padding:32px;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255,255,255,0.25), transparent 8%),
+        radial-gradient(circle at 90% 90%, rgba(255,240,240,0.2), transparent 12%),
+        var(--bg);
+      overflow:hidden;
+    }
+
+    header{
+      text-align:center;
+      backdrop-filter: blur(4px);
+      padding: 12px 20px;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+    }
+    h1{margin:0;font-size:28px;color:var(--accent); letter-spacing:0.6px;}
+    p.lead{margin:6px 0 0 0;color:#7b2a45;font-weight:600;}
+
+    .card{
+      width:100%;
+      max-width:760px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.06));
+      border-radius:20px;
+      padding:28px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      align-items:center;
+    }
+
+    #messageBox{
+      min-height:120px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      padding:18px;
+      border-radius:12px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.03));
+      color:var(--white);
+      font-size:22px;
+      line-height:1.35;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .hint{opacity:0.9;color:rgba(255,255,255,0.9); font-size:16px; margin-top:6px;}
+    .btn{
+      background:linear-gradient(90deg,var(--accent), #ff4c88);
+      color:var(--white);
+      border:none;
+      padding:12px 20px;
+      border-radius:999px;
+      font-weight:700;
+      cursor:pointer;
+      box-shadow: 0 8px 20px rgba(255,100,150,0.2);
+      transition: transform .12s ease;
+    }
+    .btn:active{transform:translateY(2px) scale(.995);}
+    .small{font-size:14px; opacity:.9; color: rgba(255,255,255,0.95);}
+
+    /* message animation */
+    .fade-in{
+      animation: fadeIn .45s ease both;
+    }
+    @keyframes fadeIn{
+      from{opacity:0; transform: translateY(8px) scale(.995)}
+      to{opacity:1; transform: translateY(0) scale(1)}
+    }
+
+    /* floating hearts canvas covers entire screen */
+    canvas#hearts{
+      position:fixed; inset:0; pointer-events:none; z-index:3;
+    }
+
+    footer{opacity:0.95; font-size:13px; color:rgba(0,0,0,0.45); margin-top:6px;}
+
+    /* Responsive */
+    @media (max-width:480px){
+      h1{font-size:22px}
+      .card{padding:18px}
+      #messageBox{font-size:18px; min-height:100px}
+    }
+  </style>
+</head>
+<body>
+  <canvas id="hearts"></canvas>
+
+  <div class="container">
+    <header>
+      <h1>Para mi princesa hermosa 💕</h1>
+      <p class="lead">Un detalle interactivo — haz clic y descubre pequeñas sorpresas</p>
+    </header>
+
+    <main class="card" role="main">
+      <div id="messageBox" class="fade-in">
+        <div id="text">Haz clic en "Mostrar cariño" para empezar ❤️</div>
+      </div>
+
+      <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap; justify-content:center;">
+        <button id="nextBtn" class="btn">Mostrar cariño 💌</button>
+        <button id="autoplay" class="btn" style="background:linear-gradient(90deg,#6fd3c7,#3fbfb0)">Auto (mostrar cada 2s)</button>
+        <button id="reset" class="btn" style="background:linear-gradient(90deg,#ffffff,#ffe6f0); color:#7b2a45">Reiniciar</button>
+      </div>
+
+      <div class="small" style="margin-top:6px">Haz clic en la pantalla o usa el botón. Cuando terminen los mensajes verás el final especial ✨</div>
+    </main>
+
+    <footer>Diseñado con cariño 💖 · Puedes personalizar estos mensajes editando el HTML</footer>
+  </div>
+
+  <script>
+    // Mensajes románticos (editable)
+    const mensajes = [
+      "Eres mi lunita 💫",
+      "Me encantan tus ojos, son mi refugio 💕",
+      "Desde que llegaste, todo es más bonito ✨",
+      "Contigo aprendí lo que es amar de verdad ❤️",
+      "Cada día contigo vale la pena 🌷",
+      "Eres mi universo 🌌",
+      "Mi corazón sonríe cada vez que pienso en ti 💞",
+      "Tu risa es mi canción favorita 🎶",
+      "No necesito nada más, solo tenerte cerca 💘",
+      "Eres mi razón de ser 💖"
+    ];
+
+    const finalTitle = "Eres mi universo 💞";
+    const finalSubtitle = "Gracias por existir ✨";
+
+    const textEl = document.getElementById('text');
+    const nextBtn = document.getElementById('nextBtn');
+    const resetBtn = document.getElementById('reset');
+    const autoplayBtn = document.getElementById('autoplay');
+    const messageBox = document.getElementById('messageBox');
+
+    let index = -1;
+    let autoplay = false;
+    let autoplayInterval = null;
+
+    // advance message
+    function showNext(){
+      index++;
+      if(index < mensajes.length){
+        fadeText(mensajes[index]);
+        popHeart();
+      } else {
+        showFinal();
+        stopAutoplay();
+      }
+    }
+
+    function showFinal(){
+      textEl.innerHTML = `<strong style="font-size:1.1em">${finalTitle}</strong><div style="margin-top:10px; font-size:0.95em; opacity:0.95">${finalSubtitle}</div>`;
+      messageBox.classList.add('fade-in');
+      burstHearts(30);
+    }
+
+    function resetAll(){
+      index = -1;
+      stopAutoplay();
+      textEl.textContent = 'Haz clic en "Mostrar cariño" para empezar ❤️';
+    }
+
+    nextBtn.addEventListener('click', showNext);
+    resetBtn.addEventListener('click', resetAll);
+
+    // clicking anywhere in the card also advances
+    document.querySelector('.card').addEventListener('click', function(e){
+      // avoid double-firing when pressing buttons (buttons are inside card)
+      if(e.target.tagName.toLowerCase() === 'button') return;
+      showNext();
+    });
+
+    // autoplay toggler
+    autoplayBtn.addEventListener('click', function(){
+      autoplay = !autoplay;
+      if(autoplay){ startAutoplay(); autoplayBtn.textContent = 'Auto: ON (2s)'; autoplayBtn.style.opacity = 1; }
+      else { stopAutoplay(); autoplayBtn.textContent = 'Auto (mostrar cada 2s)'; }
+    });
+
+    function startAutoplay(){
+      if(autoplayInterval) clearInterval(autoplayInterval);
+      autoplayInterval = setInterval(()=>{
+        if(index >= mensajes.length) { stopAutoplay(); return; }
+        showNext();
+      }, 2000);
+    }
+    function stopAutoplay(){ autoplay = false; if(autoplayInterval) clearInterval(autoplayInterval); autoplayInterval = null; autoplayBtn.textContent = 'Auto (mostrar cada 2s)'; }
+
+    // small fade animation for text
+    function fadeText(str){
+      messageBox.classList.remove('fade-in');
+      void messageBox.offsetWidth; // reflow to restart animation
+      textEl.textContent = '';
+      // type-like reveal (subtle)
+      let i = 0;
+      const speed = 12;
+      const timer = setInterval(()=>{
+        textEl.textContent += str[i] || '';
+        i++;
+        if(i > str.length){
+          clearInterval(timer);
+          messageBox.classList.add('fade-in');
+        }
+      }, speed);
+    }
+
+    // ---------------------------
+    // Hearts canvas animation
+    // ---------------------------
+    const canvas = document.getElementById('hearts');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width = window.innerWidth;
+    let H = canvas.height = window.innerHeight;
+    window.addEventListener('resize', ()=>{ W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; });
+
+    class Heart {
+      constructor(){
+        this.reset();
+      }
+      reset(){
+        this.x = Math.random() * W;
+        this.y = H + Math.random()*200;
+        this.size = 6 + Math.random()*28;
+        this.vy = 0.3 + Math.random()*2.2;
+        this.vx = -0.6 + Math.random()*1.2;
+        this.opacity = 0.6 + Math.random()*0.6;
+        this.color = `rgba(255, ${100 + Math.floor(Math.random()*120)}, ${130 + Math.floor(Math.random()*120)}, ${this.opacity})`;
+        this.rotate = Math.random()*Math.PI*2;
+        this.spin = -0.005 + Math.random()*0.01;
+      }
+      update(){
+        this.y -= this.vy;
+        this.x += this.vx;
+        this.rotate += this.spin;
+        if(this.y < -50) this.reset();
+      }
+      draw(){
+        ctx.save();
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.rotate);
+        drawHeartShape(0,0,this.size,this.color);
+        ctx.restore();
+      }
+    }
+
+    function drawHeartShape(x,y,size,color){
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const topCurveHeight = size * 0.3;
+      ctx.moveTo(x, y + topCurveHeight);
+      ctx.bezierCurveTo(
+        x, y,
+        x - size / 2, y,
+        x - size / 2, y + topCurveHeight
+      );
+      ctx.bezierCurveTo(
+        x - size / 2, y + (size + topCurveHeight) / 2,
+        x, y + (size + topCurveHeight) / 2,
+        x, y + size
+      );
+      ctx.bezierCurveTo(
+        x, y + (size + topCurveHeight) / 2,
+        x + size / 2, y + (size + topCurveHeight) / 2,
+        x + size / 2, y + topCurveHeight
+      );
+      ctx.bezierCurveTo(
+        x + size / 2, y,
+        x, y,
+        x, y + topCurveHeight
+      );
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const hearts = [];
+    for(let i=0;i<28;i++) hearts.push(new Heart());
+
+    function animate(){
+      ctx.clearRect(0,0,W,H);
+      hearts.forEach(h=>{
+        h.update();
+        h.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // little pop heart on message change
+    function popHeart(){
+      // spawn a quick burst
+      for(let i=0;i<6;i++){
+        const h = new Heart();
+        h.x = W/2 + (Math.random()-0.5)*220;
+        h.y = H/2 + (Math.random()-0.5)*80;
+        h.vy = 1 + Math.random()*3.2;
+        h.vx = -1.8 + Math.random()*3.6;
+        h.size = 8 + Math.random()*18;
+        hearts.push(h);
+        // remove after a while
+        setTimeout(()=>{ const idx = hearts.indexOf(h); if(idx>-1) hearts.splice(idx,1); }, 2200);
+      }
+    }
+
+    function burstHearts(count){
+      for(let i=0;i<count;i++){
+        setTimeout(popHeart, i*30);
+      }
+    }
+
+    // allow spacebar or click to advance
+    window.addEventListener('keydown', (e)=>{
+      if(e.code === 'Space') { e.preventDefault(); showNext(); }
+      if(e.code === 'KeyR') resetAll();
+    });
+
+    // start with subtle heart burst
+    setTimeout(()=> burstHearts(8), 700);
+
+    // Initial setup: ensure message fits nicely
+    resetAll();
+
+  </script>
+</body>
+</html>
